@@ -1,0 +1,470 @@
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+html, body {
+  width: 100%;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: #2d2d2d;
+}
+
+/* Okrugli viewport za 960x960 - centriran, profi senke, zamućena spoljašnja ivica */
+.round-viewport {
+  width: 960px;
+  height: 960px;
+  max-width: min(960px, 100vmin);
+  max-height: min(960px, 100vmin);
+  min-width: 320px;
+  min-height: 320px;
+  margin: auto;
+  border-radius: 50%;
+  overflow: hidden;
+  position: relative;
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.12),
+    0 0 0 3px rgba(220, 235, 255, 0.25),
+    0 0 20px rgba(255, 255, 255, 0.35),
+    0 0 45px rgba(220, 235, 255, 0.3),
+    0 0 75px rgba(200, 220, 245, 0.25),
+    0 0 110px rgba(190, 215, 240, 0.2),
+    0 0 150px rgba(180, 205, 230, 0.12),
+    0 0 60px rgba(0,0,0,0.2),
+    0 0 120px rgba(0,0,0,0.35),
+    0 0 180px rgba(0,0,0,0.3),
+    0 0 240px rgba(0,0,0,0.2),
+    0 0 320px rgba(0,0,0,0.12),
+    0 4px 24px rgba(0,0,0,0.12),
+    0 12px 48px rgba(0,0,0,0.15),
+    0 24px 80px rgba(0,0,0,0.1),
+    /* Unutrašnji blur od ivice ka centru – izražena meka ivica */
+    inset 0 0 35px rgba(0,0,0,0.45),
+    inset 0 0 75px rgba(0,0,0,0.32),
+    inset 0 0 120px rgba(0,0,0,0.2),
+    inset 0 0 180px rgba(0,0,0,0.12),
+    inset 0 0 250px rgba(0,0,0,0.06),
+    inset 0 1px 0 rgba(255,255,255,0.06);
+  background: #fdf8f0;
+}
+
+.circle-screen {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-shadow: inset 0 0 60px rgba(0,0,0,0.06);
+}
+
+/* Pitanja i dugmad */
+.quiz-question-text {
+  font-size: clamp(18px, 2.2vw, 26px);
+  line-height: 1.35;
+  text-align: center;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+  max-width: 85%;
+  margin-bottom: 24px;
+}
+
+.answer-btn {
+  width: 85%;
+  max-width: 420px;
+  padding: 14px 20px;
+  margin: 8px 0;
+  border: none;
+  border-radius: 999px;
+  font-size: clamp(15px, 1.8vw, 20px);
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+  text-align: left;
+  color: #1a1a1a;
+  background: rgba(255,255,255,0.9);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+
+.answer-btn:hover {
+  transform: scale(1.02);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+  background: #fff;
+}
+
+.answer-btn.selected {
+  background: linear-gradient(135deg, #f5b041, #f39c12);
+  color: #fff;
+  box-shadow: 0 0 0 3px rgba(255,255,255,0.5), 0 6px 20px rgba(0,0,0,0.3);
+}
+
+.answer-btn.correct {
+  background: linear-gradient(135deg, #27ae60, #2ecc71);
+  color: #fff;
+}
+
+.answer-btn.wrong {
+  background: linear-gradient(135deg, #c0392b, #e74c3c);
+  color: #fff;
+}
+
+/* Stranica pitanja - efekti */
+.quiz-screen {
+  position: relative;
+}
+
+.quiz-bg-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(ellipse 80% 60% at 50% 40%, rgba(255,255,255,0.06) 0%, transparent 60%);
+  animation: quiz-bg-pulse 6s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+
+@keyframes quiz-bg-pulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
+/* Odbrojavanje unazad – boje po broju: zeleno 10–7, narandžasto 6–3, crveno 2–1–0 */
+.quiz-timer-badge.quiz-timer-green {
+  background: rgba(39, 174, 96, 0.95);
+}
+
+.quiz-timer-badge.quiz-timer-orange {
+  background: rgba(230, 126, 34, 0.95);
+}
+
+.quiz-timer-badge.quiz-timer-red {
+  background: rgba(231, 76, 60, 0.95);
+}
+
+.quiz-timer-urgent {
+  animation: quiz-timer-tick 1s ease-in-out infinite;
+}
+
+@keyframes quiz-timer-tick {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+/* Gauge na rezultatima */
+.gauge-needle {
+  transform-origin: 50% 100%;
+  transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.score-percent {
+  font-size: clamp(32px, 4vw, 48px);
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.4);
+}
+
+/* Idle ukrasi - plutajuće tačkice i prsten, odmah vidljivi */
+.idle-decorations {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 50%;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.idle-dot {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(125, 60, 152, 0.35);
+  animation: idle-float 6s ease-in-out infinite;
+  box-shadow: 0 2px 12px rgba(125, 60, 152, 0.25);
+}
+
+.idle-dot-1 { left: 12%; top: 18%; width: 16px; height: 16px; animation-delay: 0s; }
+.idle-dot-2 { left: 78%; top: 22%; width: 14px; height: 14px; animation-delay: -1.2s; }
+.idle-dot-3 { left: 82%; top: 68%; width: 18px; height: 18px; animation-delay: -2.5s; }
+.idle-dot-4 { left: 15%; top: 72%; width: 12px; height: 12px; animation-delay: -3.8s; }
+.idle-dot-5 { left: 48%; top: 12%; width: 10px; height: 10px; animation-delay: -1.8s; background: rgba(231, 76, 60, 0.3); }
+.idle-dot-6 { left: 42%; top: 85%; width: 14px; height: 14px; animation-delay: -4.5s; background: rgba(52, 152, 219, 0.3); }
+
+@keyframes idle-float {
+  0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.6; }
+  33% { transform: translate(10px, -14px) scale(1.15); opacity: 0.9; }
+  66% { transform: translate(-8px, 10px) scale(0.92); opacity: 0.7; }
+}
+
+/* Početni ekran - spiner se vrti, prsten oko njega */
+.home-wheel-wrap {
+  animation: wheel-glow 4s ease-in-out infinite;
+}
+
+.home-wheel-spin {
+  width: 100%;
+  height: 100%;
+  animation: wheel-spin 24s linear infinite;
+}
+
+@keyframes wheel-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.home-wheel-orbit {
+  animation: orbit-spin 18s linear infinite;
+}
+
+@keyframes orbit-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
+}
+
+@keyframes wheel-glow {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.06); }
+}
+
+/* Izbor jezika - polukružno sa strane, velike zastave */
+.lang-arc {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24%;
+  min-width: 96px;
+  max-width: 160px;
+  height: 38%;
+  min-height: 200px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 14px 8px 14px 12px;
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 0 999px 999px 0;
+  box-shadow: 4px 0 20px rgba(0, 0, 0, 0.12), 2px 0 8px rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-left: none;
+}
+
+.lang-arc-label {
+  font-size: clamp(11px, 1.3vw, 14px);
+  color: #5d6d7e;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 6px;
+  align-self: center;
+}
+
+.lang-arc-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 4.2em;
+  height: 4.2em;
+  min-width: 64px;
+  min-height: 64px;
+  padding: 0;
+  border-radius: 50%;
+  border: 3px solid transparent;
+  background: rgba(0, 0, 0, 0.05);
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+}
+
+.lang-arc-btn:hover {
+  transform: scale(1.08);
+  background: rgba(125, 60, 152, 0.1);
+  box-shadow: 0 4px 16px rgba(125, 60, 152, 0.2);
+}
+
+.lang-arc-btn-active {
+  border-color: #7d3c98;
+  background: rgba(125, 60, 152, 0.18);
+  box-shadow: 0 0 0 2px rgba(125, 60, 152, 0.2), 0 4px 14px rgba(0, 0, 0, 0.15);
+}
+
+/* Zastave zemalja - SVG, uvek vidljive */
+.lang-arc-flag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lang-arc-flag svg.flag-icon {
+  display: block;
+  border-radius: 2px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+.lang-arc-short {
+  font-size: clamp(10px, 1.1vw, 13px);
+  font-weight: 700;
+  color: #2c3e50;
+  letter-spacing: 0.02em;
+}
+
+.lang-arc-btn-wrap {
+  position: relative;
+  display: flex;
+}
+
+.lang-arc-tooltip {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%) translateY(-4px);
+  margin-bottom: 6px;
+  padding: 6px 12px;
+  background: rgba(0, 0, 0, 0.88);
+  color: #fff;
+  font-size: clamp(12px, 1.4vw, 15px);
+  font-weight: 600;
+  white-space: nowrap;
+  border-radius: 10px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.2s ease;
+  z-index: 10;
+}
+
+.lang-arc-tooltip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -6px;
+  border: 6px solid transparent;
+  border-top-color: rgba(0, 0, 0, 0.88);
+}
+
+.lang-arc-btn-wrap:hover .lang-arc-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+
+.lang-arc .lang-arc-btn-wrap:nth-child(2) {
+  margin-right: 0;
+}
+.lang-arc .lang-arc-btn-wrap:nth-child(3) {
+  margin-right: 18%;
+}
+.lang-arc .lang-arc-btn-wrap:nth-child(4) {
+  margin-right: 18%;
+}
+
+.home-start-btn {
+  transition: transform 0.2s ease, box-shadow 0.3s ease;
+}
+
+.home-start-btn:hover {
+  transform: scale(1.03);
+}
+
+.home-start-btn-ready {
+  animation: start-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes start-pulse {
+  0%, 100% { box-shadow: 0 0 0 6px rgba(255,255,255,0.4), 0 8px 32px rgba(125,60,152,0.5), 0 4px 16px rgba(0,0,0,0.2); }
+  50% { box-shadow: 0 0 0 10px rgba(255,255,255,0.35), 0 0 24px rgba(125,60,152,0.4), 0 8px 32px rgba(125,60,152,0.5); }
+}
+
+.lang-arc {
+  animation: lang-fade-in 0.5s ease-out;
+}
+
+@keyframes lang-fade-in {
+  from { opacity: 0; transform: translateY(-50%) translateX(-12px); }
+  to { opacity: 1; transform: translateY(-50%) translateX(0); }
+}
+
+/* Ikonice sportova na točku - popup kao za jezik */
+.home-sport-icon {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.home-sport-icon:hover {
+  transform: scale(1.12);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25), 0 2px 8px rgba(0, 0, 0, 0.15);
+  background: rgba(255, 255, 255, 1);
+}
+
+.home-sport-icon-selected {
+  border: 3px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 0 0 2px currentColor, 0 6px 24px rgba(0, 0, 0, 0.3);
+  transform: scale(1.05);
+}
+
+.home-sport-icon-selected:hover {
+  transform: scale(1.14);
+  box-shadow: 0 0 0 2px currentColor, 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+
+/* „Izaberi sport pa pritisni START” – pulsiranje */
+.choose-sport-hint {
+  animation: choose-sport-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes choose-sport-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* Balon (tooltip) sa nazivom sporta pri prelasku miša */
+.home-sport-icon-wrap {
+  position: relative;
+}
+
+.home-sport-tooltip {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%) translateY(-4px);
+  margin-bottom: 6px;
+  padding: 6px 12px;
+  background: rgba(0, 0, 0, 0.88);
+  color: #fff;
+  font-size: clamp(12px, 1.4vw, 15px);
+  font-weight: 600;
+  white-space: nowrap;
+  border-radius: 10px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.2s ease;
+  z-index: 10;
+}
+
+.home-sport-tooltip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -6px;
+  border: 6px solid transparent;
+  border-top-color: rgba(0, 0, 0, 0.88);
+}
+
+.home-sport-icon-wrap:hover .home-sport-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
