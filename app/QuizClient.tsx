@@ -6,14 +6,11 @@ import HomeScreen from '@/components/HomeScreen';
 import CountdownScreen from '@/components/CountdownScreen';
 import QuizScreen from '@/components/QuizScreen';
 import ResultsScreen from '@/components/ResultsScreen';
-import ScanQRScreen from '@/components/ScanQRScreen';
-import ScannedResultScreen from '@/components/ScannedResultScreen';
 import { SPORTS, type SportId } from '@/data/sports';
 import { type Lang } from '@/lib/i18n';
 import { PLAY_TOGETHER_BASE_URL } from '@/lib/config';
-import type { QuizResultPayload } from '@/lib/qrResult';
 
-type Phase = 'home' | 'countdown' | 'quiz' | 'results' | 'scan' | 'scannedResult';
+type Phase = 'home' | 'countdown' | 'quiz' | 'results';
 
 const ROUND_SIZE = 960;
 
@@ -44,7 +41,6 @@ export default function QuizClient() {
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [answers, setAnswers] = useState<number[]>([]);
-  const [scannedPayload, setScannedPayload] = useState<QuizResultPayload | null>(null);
 
   const sport = selectedSportId
     ? (SPORTS.find((s) => s.id === selectedSportId) || null)
@@ -168,7 +164,6 @@ export default function QuizClient() {
                 selectedSportId={selectedSportId}
                 onStart={handleStart}
                 onSportSelect={(id) => setSelectedSportId(id)}
-                onScanQR={() => setPhase('scan')}
               />
             </motion.div>
           )}
@@ -222,44 +217,6 @@ export default function QuizClient() {
                 onRestart={handleRestart}
                 sessionId={sessionId || undefined}
                 playTogetherBaseUrl={PLAY_TOGETHER_BASE_URL || undefined}
-              />
-            </motion.div>
-          )}
-          {phase === 'scan' && (
-            <motion.div
-              key="scan"
-              style={{ width: '100%', height: '100%', position: 'absolute', inset: 0 }}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.3 }}
-            >
-              <ScanQRScreen
-                lang={lang}
-                onScanned={(payload) => {
-                  setScannedPayload(payload);
-                  setPhase('scannedResult');
-                }}
-                onBack={() => setPhase('home')}
-              />
-            </motion.div>
-          )}
-          {phase === 'scannedResult' && scannedPayload && (
-            <motion.div
-              key="scannedResult"
-              style={{ width: '100%', height: '100%', position: 'absolute', inset: 0 }}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.3 }}
-            >
-              <ScannedResultScreen
-                lang={lang}
-                payload={scannedPayload}
-                onBack={() => {
-                  setScannedPayload(null);
-                  setPhase('home');
-                }}
               />
             </motion.div>
           )}
