@@ -1,26 +1,51 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import HomeScreen from '@/components/HomeScreen';
 import CountdownScreen from '@/components/CountdownScreen';
 import QuizScreen from '@/components/QuizScreen';
 import ResultsScreen from '@/components/ResultsScreen';
+import ScanQRScreen from '@/components/ScanQRScreen';
+import ScannedResultScreen from '@/components/ScannedResultScreen';
 import { SPORTS, type SportId } from '@/data/sports';
 import { type Lang } from '@/lib/i18n';
+import { PLAY_TOGETHER_BASE_URL } from '@/lib/config';
+import type { QuizResultPayload } from '@/lib/qrResult';
 
-type Phase = 'home' | 'countdown' | 'quiz' | 'results';
+type Phase = 'home' | 'countdown' | 'quiz' | 'results' | 'scan' | 'scannedResult';
 
 const ROUND_SIZE = 960;
 
+const SESSION_STORAGE_KEY = 'play_together_session_id';
+
 export default function QuizPage() {
+  const searchParams = useSearchParams();
   const [phase, setPhase] = useState<Phase>('home');
   const [lang, setLang] = useState<Lang>('sr');
   const [selectedSportId, setSelectedSportId] = useState<SportId | null>(null);
+  const [sessionId, setSessionId] = useState<string>('');
+
+  useEffect(() => {
+    const fromUrl = searchParams.get('session_id');
+    if (fromUrl) {
+      setSessionId(fromUrl);
+      try {
+        localStorage.setItem(SESSION_STORAGE_KEY, fromUrl);
+      } catch (_) {}
+      return;
+    }
+    try {
+      const fromStorage = localStorage.getItem(SESSION_STORAGE_KEY) || sessionStorage.getItem(SESSION_STORAGE_KEY) || '';
+      setSessionId(fromStorage);
+    } catch (_) {}
+  }, [searchParams]);
   const [questionIndex, setQuestionIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [answers, setAnswers] = useState<number[]>([]);
+  const [scannedPayload, setScannedPayload] = useState<QuizResultPayload | null>(null);
 
   const sport = selectedSportId
     ? (SPORTS.find((s) => s.id === selectedSportId) || null)
@@ -144,6 +169,7 @@ export default function QuizPage() {
                 selectedSportId={selectedSportId}
                 onStart={handleStart}
                 onSportSelect={(id) => setSelectedSportId(id)}
+                onScanQR={() => setPhase('scan')}
               />
             </motion.div>
           )}
@@ -195,6 +221,46 @@ export default function QuizPage() {
                 correctCount={correctCount}
                 totalCount={totalQuestions}
                 onRestart={handleRestart}
+                sessionId={sessionId || undefined}
+                playTogetherBaseUrl={PLAY_TOGETHER_BASE_URL || undefined}
+              />
+            </motion.div>
+          )}
+          {phase === 'scan' && (
+            <motion.div
+              key="scan"
+              style={{ width: '100%', height: '100%', position: 'absolute', inset: 0 }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.3 }}
+            >
+              <ScanQRScreen
+                lang={lang}
+                onScanned={(payload) => {
+                  setScannedPayload(payload);
+                  setPhase('scannedResult');
+                }}
+                onBack={() => setPhase('home')}
+              />
+            </motion.div>
+          )}
+          {phase === 'scannedResult' && scannedPayload && (
+            <motion.div
+              key="scannedResult"
+              style={{ width: '100%', height: '100%', position: 'absolute', inset: 0 }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.3 }}
+            >
+              <ScannedResultScreen
+                lang={lang}
+                payload={scannedPayload}
+                onBack={() => {
+                  setScannedPayload(null);
+                  setPhase('home');
+                }}
               />
             </motion.div>
           )}

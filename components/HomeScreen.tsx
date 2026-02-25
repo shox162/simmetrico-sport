@@ -13,12 +13,14 @@ export default function HomeScreen({
   selectedSportId,
   onStart,
   onSportSelect,
+  onScanQR,
 }: {
   lang: Lang;
   onLangChange: (lang: Lang) => void;
   selectedSportId: SportId | null;
   onStart: () => void;
   onSportSelect: (id: SportId) => void;
+  onScanQR: () => void;
 }) {
   const canStart = !!selectedSportId;
 
@@ -290,6 +292,30 @@ export default function HomeScreen({
           {t(lang, 'chooseSport')}
         </span>
       )}
+
+      {/* Učitaj QR rezultat – Sport Factory zona */}
+      <button
+        type="button"
+        onClick={() => { playClick(); onScanQR(); }}
+        style={{
+          position: 'absolute',
+          bottom: '4%',
+          left: '50%',
+          transform: 'translateX(-50%)',
+          padding: '10px 20px',
+          fontSize: 'clamp(14px, 1.8vw, 18px)',
+          fontWeight: 600,
+          color: '#5d6d7e',
+          background: 'rgba(255,255,255,0.85)',
+          border: '2px solid rgba(93,109,126,0.4)',
+          borderRadius: 999,
+          cursor: 'pointer',
+          zIndex: 2,
+          boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+        }}
+      >
+        {t(lang, 'loadQRResult')}
+      </button>
     </div>
   );
 }

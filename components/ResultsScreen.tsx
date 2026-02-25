@@ -1,5 +1,7 @@
 'use client';
 
+import { useMemo } from 'react';
+import { QRCodeSVG } from 'qrcode.react';
 import { motion } from 'framer-motion';
 import type { Sport } from '@/data/sports';
 import { t, getSportName, type Lang } from '@/lib/i18n';
@@ -28,9 +30,22 @@ export default function ResultsScreen({
   correctCount: number;
   totalCount: number;
   onRestart: () => void;
+  sessionId?: string;
+  playTogetherBaseUrl?: string;
 }) {
   const percent = totalCount ? Math.round((correctCount / totalCount) * 100) : 0;
   const targetAngle = percentToAngle(percent);
+
+  /** QR kod sadrži samo sirove podatke: izabrani sport i rezultat (bez URL-a). */
+  const qrPayload = useMemo(() => {
+    const payload = {
+      sport: sport.id,
+      score: percent,
+      correct: correctCount,
+      total: totalCount,
+    };
+    return JSON.stringify(payload);
+  }, [sport.id, percent, correctCount, totalCount]);
 
   const face = percent >= 80 ? '😄' : percent >= 50 ? '😐' : '😢';
   const gaugeColor = percent >= 80 ? '#27ae60' : percent >= 50 ? '#f39c12' : '#e74c3c';
@@ -160,6 +175,50 @@ export default function ResultsScreen({
       >
         {correctCount} / {totalCount}
       </motion.p>
+
+      {/* QR kod – skeniraj da se skor prikaže u profilu */}
+      <motion.div
+        style={{
+          marginTop: 20,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: 10,
+        }}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.9 }}
+      >
+        <p
+          style={{
+            color: 'rgba(255,255,255,0.95)',
+            fontSize: 16,
+            fontWeight: 600,
+            textAlign: 'center',
+            maxWidth: 320,
+            lineHeight: 1.35,
+          }}
+        >
+          {t(lang, 'scanQRToSeeScore')}
+        </p>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 12,
+            borderRadius: 12,
+            background: '#fff',
+          }}
+        >
+          <QRCodeSVG
+            value={qrPayload}
+            size={200}
+            level="M"
+            includeMargin={false}
+          />
+        </div>
+      </motion.div>
 
       <motion.button
         onClick={() => { playClick(); onRestart(); }}
