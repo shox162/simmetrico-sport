@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import HomeScreen from '@/components/HomeScreen';
@@ -20,7 +20,7 @@ const ROUND_SIZE = 960;
 
 const SESSION_STORAGE_KEY = 'play_together_session_id';
 
-export default function QuizPage() {
+function QuizPageContent() {
   const searchParams = useSearchParams();
   const [phase, setPhase] = useState<Phase>('home');
   const [lang, setLang] = useState<Lang>('sr');
@@ -267,5 +267,44 @@ export default function QuizPage() {
         </AnimatePresence>
       </div>
     </main>
+  );
+}
+
+const ROUND_SIZE_FALLBACK = 960;
+
+export default function QuizPage() {
+  return (
+    <Suspense
+      fallback={
+        <main
+          style={{
+            minHeight: '100vh',
+            width: '100%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: '#1a1a1a',
+          }}
+        >
+          <div
+            className="round-viewport"
+            style={{
+              width: ROUND_SIZE_FALLBACK,
+              height: ROUND_SIZE_FALLBACK,
+              aspectRatio: '1',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'rgba(255,255,255,0.6)',
+              fontSize: 18,
+            }}
+          >
+            …
+          </div>
+        </main>
+      }
+    >
+      <QuizPageContent />
+    </Suspense>
   );
 }
