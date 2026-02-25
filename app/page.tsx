@@ -1,7 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import HomeScreen from '@/components/HomeScreen';
 import CountdownScreen from '@/components/CountdownScreen';
@@ -20,15 +19,15 @@ const ROUND_SIZE = 960;
 
 const SESSION_STORAGE_KEY = 'play_together_session_id';
 
-function QuizPageContent() {
-  const searchParams = useSearchParams();
+export default function QuizPage() {
   const [phase, setPhase] = useState<Phase>('home');
   const [lang, setLang] = useState<Lang>('sr');
   const [selectedSportId, setSelectedSportId] = useState<SportId | null>(null);
   const [sessionId, setSessionId] = useState<string>('');
 
   useEffect(() => {
-    const fromUrl = searchParams.get('session_id');
+    const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const fromUrl = params?.get('session_id');
     if (fromUrl) {
       setSessionId(fromUrl);
       try {
@@ -40,7 +39,7 @@ function QuizPageContent() {
       const fromStorage = localStorage.getItem(SESSION_STORAGE_KEY) || sessionStorage.getItem(SESSION_STORAGE_KEY) || '';
       setSessionId(fromStorage);
     } catch (_) {}
-  }, [searchParams]);
+  }, []);
   const [questionIndex, setQuestionIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [revealed, setRevealed] = useState(false);
@@ -267,44 +266,5 @@ function QuizPageContent() {
         </AnimatePresence>
       </div>
     </main>
-  );
-}
-
-const ROUND_SIZE_FALLBACK = 960;
-
-export default function QuizPage() {
-  return (
-    <Suspense
-      fallback={
-        <main
-          style={{
-            minHeight: '100vh',
-            width: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: '#1a1a1a',
-          }}
-        >
-          <div
-            className="round-viewport"
-            style={{
-              width: ROUND_SIZE_FALLBACK,
-              height: ROUND_SIZE_FALLBACK,
-              aspectRatio: '1',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'rgba(255,255,255,0.6)',
-              fontSize: 18,
-            }}
-          >
-            …
-          </div>
-        </main>
-      }
-    >
-      <QuizPageContent />
-    </Suspense>
   );
 }
